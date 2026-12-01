@@ -1,6 +1,6 @@
 {
   "name": "protein-fold-3d",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "type": "module",
   "description": "蛋白质折叠 3D 动态演示：Gō 模型轨迹 + Three.js 教学播放器",

@@ -1,17 +1,21 @@
 /**
- * [INPUT]: 依赖 core 的 Trajectory / phaseAt，依赖 render/palette 的 ColorMode / SS_COLORS / css
+ * [INPUT]: 依赖 core 的 Trajectory / phaseAt，依赖 lesson 的 BOUNDARY / questionFor / Lesson，依赖 render/palette 的 ColorMode / SS_COLORS / css
  * [OUTPUT]: 对外提供 createHud()、Hud 类型
- * [POS]: ui 的信息浮层：标题、实时读数、阶段字幕、配色图例；paint() 把同样内容画进录屏画面
+ * [POS]: ui 的信息浮层。进门只说人话；三句之后才出现 Q / Rg / τ。阶段留问题，边界写在录屏里
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
 import type { Trajectory } from '../core/trajectory.ts';
 import { phaseAt } from '../core/sample.ts';
+import { BOUNDARY, questionFor, type Lesson } from '../lesson.ts';
 import { SS_COLORS, css, type ColorMode } from '../render/palette.ts';
 
 export interface Hud {
-  show(t: Trajectory): void;
-  update(frame: number): void;
+  show(t: Trajectory, lesson: Lesson): void;
+  update(frame: number, live?: { q: number; rg: number; T: number } | null): void;
+  setSymbols(on: boolean): void;
+  /** 自己加热时盖住阶段问题；null 回到片子的阶段 */
+  setLab(text: string | null): void;
   legend(mode: ColorMode): void;
   paint(ctx: CanvasRenderingContext2D, w: number, h: number): void;
 }
@@ -33,38 +37,75 @@ function gradient(lo: string, a: string, b: string, c: string, hi: string): stri
   return `${lo}<span class="ramp" style="background:linear-gradient(90deg,${a},${b},${c})"></span>${hi}`;
 }
 
+const tenths = (q: number) => `${Math.round(q * 10)}成`;
+
 export function createHud(): Hud {
   let traj: Trajectory | null = null;
-  let lines = { title: '', readout: '', phaseTitle: '', phaseText: '' };
+  let symbols = false;
+  let labText: string | null = null;
+  let lines = { title: '', watch: '', readout: '', phaseTitle: '', question: '', phaseText: '' };
+
+  const spreadWord = (rg: number) => {
+    if (!traj) return '链有多散还没量';
+    const open = traj.series.rg[0];
+    const folded = traj.series.rg[traj.frames - 1];
+    return rg > (open + folded) / 2 ? '链还比较散' : '链已经缩拢';
+  };
+
+  const paintReadout = (k: number, live?: { q: number; rg: number; T: number } | null) => {
+    if (!traj) return '';
+    const s = traj.series;
+    const q = live ? live.q : s.q[k];
+    const rg = live ? live.rg : s.rg[k];
+    if (!symbols) return `天然接触对上了${tenths(q)} · ${spreadWord(rg)}`;
+    if (live) {
+      return `Q = ${q.toFixed(2)}（天然接触）  ·  Rg = ${rg.toFixed(1)} Å（链有多散）  ·  T = ${live.T.toFixed(2)} ε/kB`;
+    }
+    const h = traj.header;
+    const tau = Math.round(k * h.stepsPerFrame * h.dt);
+    return [
+      `Q = ${q.toFixed(2)}（天然接触）`,
+      `Rg = ${rg.toFixed(1)} Å（链有多散）`,
+      `t = ${tau} τ（不是微秒）`,
+      `T = ${h.temperature[k]}`,
+      `RMSD = ${s.rmsd[k].toFixed(1)} Å`,
+    ].join('  ·  ');
+  };
 
   return {
-    show(t) {
+    show(t, lesson) {
       traj = t;
+      lines.title = t.header.name;
+      lines.watch = lesson.watch;
       $('title').textContent = `${t.header.name}  ·  PDB ${t.header.pdb}`;
+      $('watch').textContent = lesson.watch;
       $('blurb').textContent = t.header.blurb;
     },
-    update(frame) {
+    setSymbols(on) {
+      symbols = on;
+      $('readout').hidden = !on;
+      $('plain-metrics').hidden = on;
+    },
+    setLab(text) {
+      labText = text;
+    },
+    update(frame, live) {
       if (!traj) return;
-      const k = Math.round(frame);
-      const s = traj.series;
-      const h = traj.header;
-      const phase = phaseAt(h.phases, frame);
-      const tau = Math.round(k * h.stepsPerFrame * h.dt);
+      const k = Math.min(traj.frames - 1, Math.max(0, Math.round(frame)));
+      const phase = phaseAt(traj.header.phases, frame);
+      const index = traj.header.phases.indexOf(phase) + 1;
       lines = {
-        title: h.name,
-        readout: [
-          `帧 ${k + 1}/${traj.frames}`,
-          `t = ${tau} τ`,
-          `T = ${h.temperature[k]}`,
-          `Q = ${s.q[k].toFixed(2)}`,
-          `RMSD = ${s.rmsd[k].toFixed(1)} Å`,
-          `Rg = ${s.rg[k].toFixed(1)} Å`,
-        ].join('  ·  '),
-        phaseTitle: `${h.phases.indexOf(phase) + 1}. ${phase.title}`,
-        phaseText: phase.text,
+        title: traj.header.name,
+        watch: lines.watch,
+        readout: paintReadout(k, live),
+        phaseTitle: labText ? '自己加热' : `${index}. ${phase.title}`,
+        question: labText ?? questionFor(phase.title),
+        phaseText: labText ? '同一套理想漏斗。温度是 ε/kB，不是摄氏度。' : phase.text,
       };
+      $('plain-metrics').textContent = lines.readout;
       $('readout').textContent = lines.readout;
       $('phase-title').textContent = lines.phaseTitle;
+      $('phase-question').textContent = lines.question;
       $('phase-text').textContent = lines.phaseText;
     },
     legend(mode) {
@@ -73,22 +114,33 @@ export function createHud(): Hud {
     paint(ctx, w, h) {
       const font = '"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif';
       const u = h / 720;
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.font = `600 ${22 * u}px ${font}`;
-      ctx.fillText(lines.title, 24 * u, 40 * u);
-      ctx.fillStyle = 'rgba(200,215,235,0.8)';
-      ctx.font = `${14 * u}px ${font}`;
-      ctx.fillText(lines.readout, 24 * u, 66 * u);
+      ctx.fillStyle = 'rgba(58,42,18,0.92)';
+      ctx.fillRect(0, 0, w, 28 * u);
+      ctx.fillStyle = '#ffd7a1';
+      ctx.font = `600 ${13 * u}px ${font}`;
+      ctx.fillText(BOUNDARY, 16 * u, 18 * u);
 
-      const boxH = 78 * u;
-      ctx.fillStyle = 'rgba(8,12,20,0.62)';
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.font = `600 ${20 * u}px ${font}`;
+      ctx.fillText(lines.title, 24 * u, 56 * u);
+      ctx.fillStyle = '#8ee0d6';
+      ctx.font = `${14 * u}px ${font}`;
+      ctx.fillText(lines.watch, 24 * u, 78 * u, w - 48 * u);
+      ctx.fillStyle = 'rgba(220,228,240,0.9)';
+      ctx.fillText(lines.readout, 24 * u, 100 * u, w - 48 * u);
+
+      const boxH = 92 * u;
+      ctx.fillStyle = 'rgba(8,12,20,0.72)';
       ctx.fillRect(24 * u, h - boxH - 24 * u, w - 48 * u, boxH);
       ctx.fillStyle = '#2ec4b6';
-      ctx.font = `600 ${18 * u}px ${font}`;
-      ctx.fillText(lines.phaseTitle, 40 * u, h - boxH + 6 * u);
-      ctx.fillStyle = 'rgba(235,240,248,0.92)';
+      ctx.font = `600 ${16 * u}px ${font}`;
+      ctx.fillText(lines.phaseTitle, 40 * u, h - boxH + 4 * u);
+      ctx.fillStyle = 'rgba(235,240,248,0.95)';
       ctx.font = `${15 * u}px ${font}`;
-      ctx.fillText(lines.phaseText, 40 * u, h - boxH + 36 * u, w - 80 * u);
+      ctx.fillText(lines.question, 40 * u, h - boxH + 30 * u, w - 80 * u);
+      ctx.fillStyle = 'rgba(180,195,214,0.85)';
+      ctx.font = `${13 * u}px ${font}`;
+      ctx.fillText(lines.phaseText, 40 * u, h - boxH + 54 * u, w - 80 * u);
     },
   };
 }

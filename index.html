@@ -3,32 +3,56 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>蛋白质折叠 · 3D 教学演示</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%232ec4b6'/%3E%3C/svg%3E" />
+    <title>蛋白质折叠 · 打开就能看</title>
   </head>
   <body>
     <header class="topbar">
-      <div class="brand">蛋白质折叠 <span>3D 教学演示</span></div>
+      <div class="brand">蛋白质折叠 <span>打开就能看</span></div>
       <label>蛋白 <select id="protein"></select></label>
       <label>着色 <select id="color"></select></label>
       <label class="toggle"><input type="checkbox" id="ghost" /> 天然态幽灵</label>
       <label class="toggle"><input type="checkbox" id="beads" /> 残基珠子</label>
+      <label class="toggle"><input type="checkbox" id="compare" checked /> 瞎试对照</label>
       <span class="spacer"></span>
-      <button id="record" title="R">● 录制视频</button>
-      <button id="fullscreen" title="F">全屏</button>
-      <button id="help" title="?">快捷键</button>
+      <button id="record" type="button" title="R">● 录制视频</button>
+      <button id="fullscreen" type="button" title="F">全屏</button>
+      <button id="help" type="button" title="?">快捷键</button>
     </header>
+    <p id="boundary" class="boundary">教学用理想漏斗，不是实验测到的路径。τ 不是微秒。</p>
 
     <main>
       <section id="viewport">
         <div class="overlay info">
           <h1 id="title"></h1>
+          <p id="watch"></p>
           <p id="blurb"></p>
-          <p id="readout"></p>
+          <p id="plain-metrics">天然接触是对上了多少，链有多散是摊开还是缩成一团。</p>
+          <p id="readout" hidden></p>
         </div>
         <div class="overlay legend" id="legend"></div>
-        <div class="overlay caption">
-          <h2 id="phase-title"></h2>
-          <p id="phase-text"></p>
+        <div id="intro" class="intro" hidden>
+          <p class="intro-kicker">进门先看懂三个数，再出现 Q、Rg、τ</p>
+          <p id="intro-text"></p>
+          <div class="intro-actions">
+            <button id="intro-next" type="button">下一句</button>
+            <button id="intro-skip" type="button">跳过，直接投屏</button>
+            <span id="intro-step"></span>
+          </div>
+        </div>
+        <div id="bottom-stack" class="bottom-stack">
+          <div class="caption">
+            <h2 id="phase-title"></h2>
+            <p id="phase-question"></p>
+            <p id="phase-text" class="phase-note"></p>
+          </div>
+          <div id="compare-card" class="compare" hidden>
+            <h2>对照 · 瞎试</h2>
+            <canvas id="compare-canvas" width="240" height="72"></canvas>
+            <p id="compare-stats"></p>
+            <p class="moral">瞎试了这么多次，为什么还对不上？漏斗上的链凭什么对得上？</p>
+            <p class="phase-note">固定键长，方向随机，不奖励天然接触。</p>
+          </div>
         </div>
         <div class="overlay loading" id="loading">载入轨迹…</div>
       </section>
@@ -41,9 +65,14 @@
     </main>
 
     <footer class="transport">
-      <button id="play" title="空格">▶</button>
+      <button id="play" type="button" title="空格">▶</button>
       <input type="range" id="scrub" min="0" max="1" step="0.01" value="0" />
       <select id="speed" title="[ ]"></select>
+      <button id="lab" type="button" title="T">自己加热</button>
+      <div id="temp-wrap" hidden>
+        <label>温度 <input id="temp" type="range" min="0.2" max="2.5" step="0.05" value="0.5" /></label>
+        <span id="temp-read">T = 0.50 ε/kB</span>
+      </div>
       <div id="phases" class="phases"></div>
     </footer>
 
@@ -51,7 +80,7 @@
       <div class="help-card">
         <h3>快捷键</h3>
         <dl id="help-list"></dl>
-        <p>拖动画面旋转，滚轮缩放，右键平移。点击右侧曲线可直接跳转。</p>
+        <p>拖动画面旋转，滚轮缩放，右键平移。点击右侧曲线可直接跳转。投屏跳过进门三句：地址加上 <kbd>intro=0</kbd>。</p>
       </div>
     </div>
 

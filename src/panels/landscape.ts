@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖 ./canvas 的 createPanelCanvas / THEME，依赖 core 的 Trajectory
- * [OUTPUT]: 对外提供 createLandscapePanel()
- * [POS]: panels 的自由能面：F(Q, Rg) 热图 + 本条轨迹走过的路径 + 当前位置，讲「能量漏斗」的主图
+ * [OUTPUT]: 对外提供 createLandscapePanel()、LandscapePanel 类型
+ * [POS]: panels 的自由能面：F(Q, Rg) 热图 + 片子路径 + 当前位置；实时加热时另画学生自己的白点
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
@@ -10,11 +10,19 @@ import type { Trajectory } from '../core/trajectory.ts';
 
 const PAD = { l: 40, r: 12, t: 22, b: 30 };
 
-export function createLandscapePanel(canvas: HTMLCanvasElement, t: Trajectory): Panel {
+export interface LandscapePanel extends Panel {
+  /** 实时加热时的 (Q, Rg)。null 表示回到片子上的白点 */
+  setLive(point: { q: number; rg: number } | null): void;
+}
+
+export function createLandscapePanel(canvas: HTMLCanvasElement, t: Trajectory): LandscapePanel {
   const L = t.header.landscape;
   const [, , qBins] = L.q;
   const [rgMin, rgMax, rgBins] = L.rg;
   const heat = renderHeat(L.free, qBins, rgBins);
+  const movie = Array.from({ length: t.frames }, (_, i) => ({ q: t.series.q[i], rg: t.series.rg[i] }));
+  const trail: { q: number; rg: number }[] = [];
+  let live: { q: number; rg: number } | null = null;
   let last = 0;
   const pc = createPanelCanvas(canvas, () => draw(last));
 
@@ -29,34 +37,58 @@ export function createLandscapePanel(canvas: HTMLCanvasElement, t: Trajectory): 
     ctx.clearRect(0, 0, w, h);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(heat, PAD.l, PAD.t, w - PAD.l - PAD.r, h - PAD.t - PAD.b);
-    axes(ctx, w, h, rgMin, rgMax, L.temperature);
+    axes(ctx, w, h, rgMin, rgMax);
 
     const k = Math.round(frame);
     const clampRg = (v: number) => Math.min(rgMax, Math.max(rgMin, v));
+    const path = (pts: { q: number; rg: number }[], color: string, width: number) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      for (const p of pts) ctx.lineTo(sx(p.q), sy(clampRg(p.rg)));
+      ctx.stroke();
+    };
     ctx.save();
     ctx.beginPath();
     ctx.rect(PAD.l - 9, PAD.t - 9, w - PAD.l - PAD.r + 18, h - PAD.t - PAD.b + 18);
     ctx.clip();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.beginPath();
-    for (let i = 0; i <= k; i++) ctx.lineTo(sx(t.series.q[i]), sy(clampRg(t.series.rg[i])));
-    ctx.stroke();
-
-    const [x, y] = [sx(t.series.q[k]), sy(clampRg(t.series.rg[k]))];
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(x, y, 4.5, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.strokeStyle = THEME.accent;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(x, y, 8, 0, 2 * Math.PI);
-    ctx.stroke();
+    if (live) {
+      path(movie, 'rgba(255,255,255,0.22)', 1);
+      path(trail, THEME.accent, 1.6);
+      dot(ctx, sx(live.q), sy(clampRg(live.rg)));
+    } else {
+      path(movie.slice(0, k + 1), 'rgba(255,255,255,0.35)', 1);
+      dot(ctx, sx(t.series.q[k]), sy(clampRg(t.series.rg[k])));
+    }
     ctx.restore();
   }
 
-  return { draw, dispose: pc.dispose };
+  return {
+    draw,
+    setLive(point) {
+      live = point;
+      if (!point) {
+        trail.length = 0;
+        return;
+      }
+      const prev = trail[trail.length - 1];
+      if (!prev || Math.abs(prev.q - point.q) + Math.abs(prev.rg - point.rg) > 0.02) trail.push(point);
+      if (trail.length > 160) trail.shift();
+    },
+    dispose: pc.dispose,
+  };
+}
+
+function dot(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(x, y, 4.5, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.strokeStyle = THEME.accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, 8, 0, 2 * Math.PI);
+  ctx.stroke();
 }
 
 /** 自由能 → 颜色：谷底深蓝、能垒浅黄，超过 FMAX 视为同一高度；未采样处透明 */
@@ -87,7 +119,7 @@ function ramp(u: number): [number, number, number] {
   return [0, 1, 2].map((d) => STOPS[i][d] + (STOPS[i + 1][d] - STOPS[i][d]) * f) as [number, number, number];
 }
 
-function axes(ctx: CanvasRenderingContext2D, w: number, h: number, rgMin: number, rgMax: number, T: number): void {
+function axes(ctx: CanvasRenderingContext2D, w: number, h: number, rgMin: number, rgMax: number): void {
   ctx.font = THEME.font;
   ctx.fillStyle = THEME.dim;
   ctx.textAlign = 'center';
@@ -105,5 +137,5 @@ function axes(ctx: CanvasRenderingContext2D, w: number, h: number, rgMin: number
   ctx.restore();
   ctx.textAlign = 'left';
   ctx.fillStyle = THEME.text;
-  ctx.fillText(`自由能面 F(Q, Rg)，T = ${T}`, PAD.l, 14);
+  ctx.fillText('自由能面 · 右下是折好的终点', PAD.l, 14);
 }

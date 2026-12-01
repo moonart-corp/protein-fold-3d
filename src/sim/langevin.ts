@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖 ./go-model 的 GoModel / computeForces，依赖 ./rng 的 Rng
- * [OUTPUT]: 对外提供 createSystem()、step()、System 类型
- * [POS]: sim 的积分器（BAOAB 朗之万动力学），被 pipeline 驱动，未来被浏览器实时模式驱动
+ * [OUTPUT]: 对外提供 createSystem()、step()、pinCenter()、System 类型
+ * [POS]: sim 的积分器（BAOAB 朗之万动力学），被 pipeline 与浏览器实时加热共用
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
@@ -46,5 +46,50 @@ export function step(s: System, nSteps = 1): void {
     }
     s.energy = computeForces(s.model, x, f);
     for (let i = 0; i < x.length; i++) v[i] += 0.5 * dt * f[i];
+  }
+}
+
+/** 去掉整体平移：质心贴回 target，质心速度清零。链还在转，只是不漂出镜头。 */
+export function pinCenter(x: Float64Array, v: Float64Array, target: Float64Array): void {
+  const n = x.length / 3;
+  let cx = 0;
+  let cy = 0;
+  let cz = 0;
+  let vx = 0;
+  let vy = 0;
+  let vz = 0;
+  let tx = 0;
+  let ty = 0;
+  let tz = 0;
+  for (let i = 0; i < n; i++) {
+    cx += x[3 * i];
+    cy += x[3 * i + 1];
+    cz += x[3 * i + 2];
+    vx += v[3 * i];
+    vy += v[3 * i + 1];
+    vz += v[3 * i + 2];
+    tx += target[3 * i];
+    ty += target[3 * i + 1];
+    tz += target[3 * i + 2];
+  }
+  cx /= n;
+  cy /= n;
+  cz /= n;
+  vx /= n;
+  vy /= n;
+  vz /= n;
+  tx /= n;
+  ty /= n;
+  tz /= n;
+  const dx = tx - cx;
+  const dy = ty - cy;
+  const dz = tz - cz;
+  for (let i = 0; i < n; i++) {
+    x[3 * i] += dx;
+    x[3 * i + 1] += dy;
+    x[3 * i + 2] += dz;
+    v[3 * i] -= vx;
+    v[3 * i + 1] -= vy;
+    v[3 * i + 2] -= vz;
   }
 }

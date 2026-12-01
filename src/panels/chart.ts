@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖 ./canvas 的 createPanelCanvas / THEME，依赖 core 的 Trajectory，依赖 render/palette 的 SS_COLORS / css
- * [OUTPUT]: 对外提供 createChartPanel()
- * [POS]: panels 的时间序列：Q、二级结构含量、紧凑度三条曲线 + 阶段分隔 + 高温底色；点击/拖拽即跳转
+ * [OUTPUT]: 对外提供 createChartPanel()、ChartPanel 类型
+ * [POS]: panels 的时间序列：天然接触、二级结构、紧凑度三条曲线 + 阶段分隔 + 高温底色；点击/拖拽即跳转
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
@@ -13,9 +13,15 @@ const PAD = { l: 30, r: 10, t: 24, b: 18 };
 
 interface Curve { label: string; color: string; values: Float32Array }
 
-export function createChartPanel(canvas: HTMLCanvasElement, t: Trajectory, seek: (frame: number) => void): Panel {
+export interface ChartPanel extends Panel {
+  /** 自己加热时压在曲线下方的一行；null 回到纯片子 */
+  setNote(note: string | null): void;
+}
+
+export function createChartPanel(canvas: HTMLCanvasElement, t: Trajectory, seek: (frame: number) => void): ChartPanel {
   const curves = buildCurves(t);
   const hotLimit = Math.min(...t.header.temperature) * 1.5;
+  let note: string | null = null;
   let last = 0;
   const pc = createPanelCanvas(canvas, () => draw(last));
   const sx = (k: number) => PAD.l + (k / Math.max(1, t.frames - 1)) * (pc.width() - PAD.l - PAD.r);
@@ -55,6 +61,11 @@ export function createChartPanel(canvas: HTMLCanvasElement, t: Trajectory, seek:
     ctx.lineWidth = 1.5;
     line(ctx, sx(frame), PAD.t - 4, sx(frame), h - PAD.b);
     legend(ctx, curves, frame);
+    if (note) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = THEME.accent;
+      ctx.fillText(note, PAD.l, h - 4);
+    }
   }
 
   const toFrame = (e: PointerEvent) => {
@@ -72,6 +83,9 @@ export function createChartPanel(canvas: HTMLCanvasElement, t: Trajectory, seek:
 
   return {
     draw,
+    setNote(next) {
+      note = next;
+    },
     dispose() {
       pc.dispose();
       canvas.removeEventListener('pointerdown', onDown);
@@ -91,7 +105,7 @@ function buildCurves(t: Trajectory): Curve[] {
   const rgMax = Math.max(...t.series.rg);
   const compact = t.series.rg.map((rg) => (rgMax - rg) / (rgMax - rgMin || 1));
   return [
-    { label: 'Q 天然接触', color: THEME.accent, values: t.series.q },
+    { label: '天然接触', color: THEME.accent, values: t.series.q },
     { label: '二级结构', color: css(SS_COLORS.H), values: ss },
     { label: '紧凑度', color: css(SS_COLORS.E), values: compact },
   ];

@@ -75,3 +75,7 @@ npm run typecheck && npm test
 ```
 
 架构与目录说明见 `CLAUDE.md`。
+
+## 许可
+
+[MIT License](LICENSE)。可以自由使用、修改和再分发，保留版权声明即可。

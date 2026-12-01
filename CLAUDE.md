@@ -14,6 +14,7 @@ package.json - 脚本入口：dev / build / preview / fetch:pdb / build:data / t
 tsconfig.json - 严格模式 + allowImportingTsExtensions + erasableSyntaxOnly，Node 与 Vite 共用同一份 .ts
 vite.config.ts - base './'，dist/ 可拷进任意目录离线播放
 index.html - 单页骨架：顶栏 / 视口浮层 / 右侧三面板 / 播放条 / 快捷键卡片
+LICENSE - MIT，开源再分发保留版权声明
 </config>
 
 依赖方向（单向，无环）
@@ -38,6 +39,6 @@ sim  ←  core  ←  render / panels  ←  ui  ←  main.ts
 - 每个 .ts 文件带 L3 头部契约；每个目录带 L2 CLAUDE.md
 
 变更日志
-- 0.1.0 首版：Gō 模型管线、三种教学蛋白、卡通模型、自由能面 / 时间曲线 / 接触图、阶段字幕、深链接、录屏
+- 0.1.0 首版：Gō 模型管线、三种教学蛋白、卡通模型、自由能面 / 时间曲线 / 接触图、阶段字幕、深链接、录屏；MIT 许可
 
 法则: 极简·稳定·导航·版本精确

@@ -33,6 +33,10 @@ export function createLandscapePanel(canvas: HTMLCanvasElement, t: Trajectory): 
 
     const k = Math.round(frame);
     const clampRg = (v: number) => Math.min(rgMax, Math.max(rgMin, v));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(PAD.l - 9, PAD.t - 9, w - PAD.l - PAD.r + 18, h - PAD.t - PAD.b + 18);
+    ctx.clip();
     ctx.lineWidth = 1;
     ctx.strokeStyle = 'rgba(255,255,255,0.35)';
     ctx.beginPath();
@@ -49,6 +53,7 @@ export function createLandscapePanel(canvas: HTMLCanvasElement, t: Trajectory): 
     ctx.beginPath();
     ctx.arc(x, y, 8, 0, 2 * Math.PI);
     ctx.stroke();
+    ctx.restore();
   }
 
   return { draw, dispose: pc.dispose };

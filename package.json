@@ -1,0 +1,28 @@
+{
+  "name": "protein-fold-3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "蛋白质折叠 3D 动态演示：Gō 模型轨迹 + Three.js 教学播放器",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "fetch:pdb": "node pipeline/fetch-pdb.ts",
+    "build:data": "node pipeline/build-trajectory.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/three": "0.187.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.0"
+  }
+}

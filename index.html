@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>蛋白质折叠 · 3D 教学演示</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">蛋白质折叠 <span>3D 教学演示</span></div>
+      <label>蛋白 <select id="protein"></select></label>
+      <label>着色 <select id="color"></select></label>
+      <label class="toggle"><input type="checkbox" id="ghost" /> 天然态幽灵</label>
+      <label class="toggle"><input type="checkbox" id="beads" /> 残基珠子</label>
+      <span class="spacer"></span>
+      <button id="record" title="R">● 录制视频</button>
+      <button id="fullscreen" title="F">全屏</button>
+      <button id="help" title="?">快捷键</button>
+    </header>
+
+    <main>
+      <section id="viewport">
+        <div class="overlay info">
+          <h1 id="title"></h1>
+          <p id="blurb"></p>
+          <p id="readout"></p>
+        </div>
+        <div class="overlay legend" id="legend"></div>
+        <div class="overlay caption">
+          <h2 id="phase-title"></h2>
+          <p id="phase-text"></p>
+        </div>
+        <div class="overlay loading" id="loading">载入轨迹…</div>
+      </section>
+
+      <aside>
+        <canvas id="landscape"></canvas>
+        <canvas id="chart"></canvas>
+        <canvas id="contacts"></canvas>
+      </aside>
+    </main>
+
+    <footer class="transport">
+      <button id="play" title="空格">▶</button>
+      <input type="range" id="scrub" min="0" max="1" step="0.01" value="0" />
+      <select id="speed" title="[ ]"></select>
+      <div id="phases" class="phases"></div>
+    </footer>
+
+    <div id="help-panel" class="help" hidden>
+      <div class="help-card">
+        <h3>快捷键</h3>
+        <dl id="help-list"></dl>
+        <p>拖动画面旋转，滚轮缩放，右键平移。点击右侧曲线可直接跳转。</p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

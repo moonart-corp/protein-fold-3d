@@ -1,0 +1,17 @@
+[
+  {
+    "key": "trp-cage",
+    "name": "Trp-cage 色氨酸笼",
+    "pdb": "1L2Y"
+  },
+  {
+    "key": "villin-hp35",
+    "name": "Villin HP35 绒毛蛋白头部",
+    "pdb": "1YRF"
+  },
+  {
+    "key": "protein-g-b1",
+    "name": "Protein G B1 结构域",
+    "pdb": "1PGA"
+  }
+]

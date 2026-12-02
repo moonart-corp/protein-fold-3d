@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖 core 的 Trajectory / phaseAt，依赖 lesson 的 BOUNDARY / questionFor / Lesson，依赖 render/palette 的 ColorMode / SS_COLORS / css
  * [OUTPUT]: 对外提供 createHud()、Hud 类型
- * [POS]: ui 的信息浮层。进门只说人话；三句之后才出现 Q / Rg / τ。阶段留问题，边界写在录屏里
+ * [POS]: ui 的信息浮层。进门只说人话；三句之后才出现 Q / Rg / τ。阶段留问题，底下给一句从数据来的结论；边界写在录屏里
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
@@ -16,6 +16,9 @@ export interface Hud {
   setSymbols(on: boolean): void;
   /** 自己加热时盖住阶段问题；null 回到片子的阶段 */
   setLab(text: string | null): void;
+  setClaims(claims: Record<string, string>): void;
+  setLead(text: string | null): void;
+  setHeat(text: string): void;
   legend(mode: ColorMode): void;
   paint(ctx: CanvasRenderingContext2D, w: number, h: number): void;
 }
@@ -43,7 +46,9 @@ export function createHud(): Hud {
   let traj: Trajectory | null = null;
   let symbols = false;
   let labText: string | null = null;
-  let lines = { title: '', watch: '', readout: '', phaseTitle: '', question: '', phaseText: '' };
+  let claims: Record<string, string> = {};
+  let heat = '';
+  let lines = { title: '', watch: '', readout: '', phaseTitle: '', question: '', claim: '', phaseText: '' };
 
   const spreadWord = (rg: number) => {
     if (!traj) return '链有多散还没量';
@@ -79,7 +84,7 @@ export function createHud(): Hud {
       lines.watch = lesson.watch;
       $('title').textContent = `${t.header.name}  ·  PDB ${t.header.pdb}`;
       $('watch').textContent = lesson.watch;
-      $('blurb').textContent = t.header.blurb;
+      $('blurb').textContent = lesson.blurb;
     },
     setSymbols(on) {
       symbols = on;
@@ -88,6 +93,17 @@ export function createHud(): Hud {
     },
     setLab(text) {
       labText = text;
+    },
+    setClaims(next) {
+      claims = next;
+    },
+    setLead(text) {
+      const el = $('scene-lead');
+      el.hidden = !text;
+      el.textContent = text ?? '';
+    },
+    setHeat(text) {
+      heat = text;
     },
     update(frame, live) {
       if (!traj) return;
@@ -100,12 +116,14 @@ export function createHud(): Hud {
         readout: paintReadout(k, live),
         phaseTitle: labText ? '自己加热' : `${index}. ${phase.title}`,
         question: labText ?? questionFor(phase.title),
+        claim: labText ? heat : (claims[phase.title] ?? ''),
         phaseText: labText ? '同一套理想漏斗。温度是 ε/kB，不是摄氏度。' : phase.text,
       };
       $('plain-metrics').textContent = lines.readout;
       $('readout').textContent = lines.readout;
       $('phase-title').textContent = lines.phaseTitle;
       $('phase-question').textContent = lines.question;
+      $('phase-claim').textContent = lines.claim;
       $('phase-text').textContent = lines.phaseText;
     },
     legend(mode) {
@@ -129,7 +147,7 @@ export function createHud(): Hud {
       ctx.fillStyle = 'rgba(220,228,240,0.9)';
       ctx.fillText(lines.readout, 24 * u, 100 * u, w - 48 * u);
 
-      const boxH = 92 * u;
+      const boxH = 118 * u;
       ctx.fillStyle = 'rgba(8,12,20,0.72)';
       ctx.fillRect(24 * u, h - boxH - 24 * u, w - 48 * u, boxH);
       ctx.fillStyle = '#2ec4b6';
@@ -137,10 +155,12 @@ export function createHud(): Hud {
       ctx.fillText(lines.phaseTitle, 40 * u, h - boxH + 4 * u);
       ctx.fillStyle = 'rgba(235,240,248,0.95)';
       ctx.font = `${15 * u}px ${font}`;
-      ctx.fillText(lines.question, 40 * u, h - boxH + 30 * u, w - 80 * u);
+      ctx.fillText(lines.question, 40 * u, h - boxH + 28 * u, w - 80 * u);
+      ctx.fillStyle = '#ffd7a1';
+      ctx.fillText(lines.claim, 40 * u, h - boxH + 52 * u, w - 80 * u);
       ctx.fillStyle = 'rgba(180,195,214,0.85)';
       ctx.font = `${13 * u}px ${font}`;
-      ctx.fillText(lines.phaseText, 40 * u, h - boxH + 54 * u, w - 80 * u);
+      ctx.fillText(lines.phaseText, 40 * u, h - boxH + 76 * u, w - 80 * u);
     },
   };
 }

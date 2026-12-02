@@ -14,7 +14,8 @@ public/data/ - 入库的 .pfold 轨迹与 index.json，前端直接 fetch
 package.json - 脚本入口：dev / build / preview / fetch:pdb / build:data / typecheck / test
 tsconfig.json - 严格模式 + allowImportingTsExtensions + erasableSyntaxOnly，Node 与 Vite 共用同一份 .ts
 vite.config.ts - base './'，dist/ 可拷进任意目录离线播放
-index.html - 单页骨架：顶栏 / 模型边界条 / 进门三句 / 视口浮层 / 瞎试对照 / 右侧三面板 / 播放条与温度滑块 / 快捷键卡片
+index.html - 单页骨架：顶栏 / 边界条（含这页不回答、模型）/ 六问门口 / 进门三句 / 视口浮层 / 瞎试对照 / 右侧三面板 / 播放条、加热预期与温度滑块 / 快捷键卡片
+.github/workflows/deploy.yml - 推到 student 时先 typecheck 与测试，再构建 dist/ 发布 GitHub Pages
 LICENSE - MIT，开源再分发保留版权声明
 </config>
 
@@ -30,7 +31,7 @@ sim  ←  core  ←  render / panels  ←  ui  ←  main.ts
 - .pfold 只存「坐标 + 温度」这一份真相，Q / RMSD / Rg / 能量 / 二级结构在加载时推导；唯一例外是需要平衡采样的自由能面
 - 文件头携带天然 Cα + 天然接触表，浏览器用 goModelFromNative 原样重建力场，两端观测量永不失配
 - Timeline 是片子的唯一播放头。自己加热时朗之万系统接过坐标，白点改画实时的 (Q, Rg)；回到片子即交还
-- 给学生的句子集中在 lesson.ts：边界、进门三句、阶段问题、选择框里的结论。符号在三句之后才出现
+- 给学生的句子集中在 lesson.ts：边界、六句问题、进门三句、阶段问题、从数据来的结论、不回答的范围、模型卡片。符号在三句之后才出现。画面简介也从这里读，不从 .pfold 里的旧句子读
 - 卡通模型 = 椭圆截面带子，宽厚由二级结构权重线性混合；箭头 = 折叠片权重的下降沿，无类型分支
 - 讲解阶段由同一套规则从观测量中自动检测并按时间排序，「先塌缩还是先成螺旋」由数据回答
 
@@ -41,6 +42,7 @@ sim  ←  core  ←  render / panels  ←  ui  ←  main.ts
 - 每个 .ts 文件带 L3 头部契约；每个目录带 L2 CLAUDE.md
 
 变更日志
+- 0.3.0 值得转发的一页：六句问题当门口（可复制的 ?q= 链接）、公开地址写在 README 第一行、地址栏跟着帧走、阶段底下写数据结论、模型卡片和「这页不回答」、加热前写明等不等得及、窄屏留下说明
 - 0.2.0 学生能自己看：常驻模型边界、进门三句、阶段问题、瞎试对照、选择框写明结论、温度滑块（浏览器内朗之万）
 - 0.1.0 首版：Gō 模型管线、三种教学蛋白、卡通模型、自由能面 / 时间曲线 / 接触图、阶段字幕、深链接、录屏；MIT 许可
 

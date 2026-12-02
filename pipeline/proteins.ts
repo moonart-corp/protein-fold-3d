@@ -9,7 +9,7 @@ export interface ProteinSpec {
   key: string;              // 输出文件名 public/data/<key>.pfold
   pdb: string;              // RCSB 编号
   name: string;             // 界面显示名
-  blurb: string;            // 一句话讲解点
+  blurb: string;            // 写入 .pfold 备档；画面上的简介以 src/lesson.ts 为准，避免旧文件里的说法漏回屏幕
   seed: number;             // 起始种子；未在帧数上限内折叠则顺延下一个，结果仍确定
   foldTemperature: number;  // 降温后的折叠温度（约化单位，低于 Tf）
   stepsPerFrame: number;    // 每帧间隔的积分步数
@@ -31,7 +31,7 @@ export const PROTEINS: ProteinSpec[] = [
     key: 'villin-hp35',
     pdb: '1YRF',
     name: 'Villin HP35 绒毛蛋白头部',
-    blurb: '35 个残基、三段螺旋：微秒级超快折叠，螺旋先成形再彼此堆积',
+    blurb: '35 个残基、三段螺旋。看二级结构先起来，再堆积压紧。时间单位是 τ，不是微秒',
     seed: 11,
     foldTemperature: 0.5,
     stepsPerFrame: 250,

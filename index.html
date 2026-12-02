@@ -4,11 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%232ec4b6'/%3E%3C/svg%3E" />
-    <title>蛋白质折叠 · 打开就能看</title>
+    <title>三个小蛋白的理想能量漏斗</title>
+    <meta name="description" content="Trp-cage、Villin HP35、Protein G B1 沿教学用理想能量漏斗折叠。可看：链为什么不用试遍构象、漏斗长什么样、两态和下坡、二级结构与压紧谁先、疏水着色、短链自己加热。不是实验路径，τ 不是微秒。不回答真实路径、AlphaFold、微秒或千卡每摩尔。" />
+    <link rel="canonical" href="https://moonart-corp.github.io/protein-fold-3d/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://moonart-corp.github.io/protein-fold-3d/" />
+    <meta property="og:title" content="三个小蛋白的理想能量漏斗" />
+    <meta property="og:description" content="Trp-cage、Villin HP35、Protein G B1 沿教学用理想能量漏斗折叠。不是实验路径，τ 不是微秒。不回答真实路径、AlphaFold、微秒或千卡每摩尔。" />
   </head>
   <body>
     <header class="topbar">
-      <div class="brand">蛋白质折叠 <span>打开就能看</span></div>
+      <div class="brand">理想能量漏斗 <span>三个小蛋白</span></div>
       <label>蛋白 <select id="protein"></select></label>
       <label>着色 <select id="color"></select></label>
       <label class="toggle"><input type="checkbox" id="ghost" /> 天然态幽灵</label>
@@ -19,18 +25,32 @@
       <button id="fullscreen" type="button" title="F">全屏</button>
       <button id="help" type="button" title="?">快捷键</button>
     </header>
-    <p id="boundary" class="boundary">教学用理想漏斗，不是实验测到的路径。τ 不是微秒。</p>
+    <div class="boundary">
+      <span id="boundary-text">教学用理想漏斗，不是实验测到的路径。τ 不是微秒。</span>
+      <button id="limits" type="button">这页不回答</button>
+      <button id="model" type="button">模型</button>
+    </div>
 
     <main>
       <section id="viewport">
         <div class="overlay info">
           <h1 id="title"></h1>
           <p id="watch"></p>
+          <p id="scene-lead" hidden></p>
           <p id="blurb"></p>
           <p id="plain-metrics">天然接触是对上了多少，链有多散是摊开还是缩成一团。</p>
           <p id="readout" hidden></p>
         </div>
         <div class="overlay legend" id="legend"></div>
+        <div id="door" class="door" hidden>
+          <p class="intro-kicker">你想看懂哪一句</p>
+          <div id="door-list"></div>
+          <p class="door-limit">这页不回答真实路径、AlphaFold、微秒和千卡每摩尔。</p>
+          <div class="intro-actions">
+            <button id="door-intro" type="button">先用三句人话认三个数</button>
+            <button id="door-skip" type="button">跳过，直接投屏</button>
+          </div>
+        </div>
         <div id="intro" class="intro" hidden>
           <p class="intro-kicker">进门先看懂三个数，再出现 Q、Rg、τ</p>
           <p id="intro-text"></p>
@@ -44,6 +64,7 @@
           <div class="caption">
             <h2 id="phase-title"></h2>
             <p id="phase-question"></p>
+            <p id="phase-claim" class="phase-claim"></p>
             <p id="phase-text" class="phase-note"></p>
           </div>
           <div id="compare-card" class="compare" hidden>
@@ -51,7 +72,7 @@
             <canvas id="compare-canvas" width="240" height="72"></canvas>
             <p id="compare-stats"></p>
             <p class="moral">瞎试了这么多次，为什么还对不上？漏斗上的链凭什么对得上？</p>
-            <p class="phase-note">固定键长，方向随机，不奖励天然接触。</p>
+            <p class="phase-note">固定键长，方向随机，不奖励天然接触。这不是构象空间的穷举。</p>
           </div>
         </div>
         <div class="overlay loading" id="loading">载入轨迹…</div>
@@ -69,6 +90,7 @@
       <input type="range" id="scrub" min="0" max="1" step="0.01" value="0" />
       <select id="speed" title="[ ]"></select>
       <button id="lab" type="button" title="T">自己加热</button>
+      <p id="lab-expect" class="lab-expect"></p>
       <div id="temp-wrap" hidden>
         <label>温度 <input id="temp" type="range" min="0.2" max="2.5" step="0.05" value="0.5" /></label>
         <span id="temp-read">T = 0.50 ε/kB</span>
@@ -80,7 +102,15 @@
       <div class="help-card">
         <h3>快捷键</h3>
         <dl id="help-list"></dl>
-        <p>拖动画面旋转，滚轮缩放，右键平移。点击右侧曲线可直接跳转。投屏跳过进门三句：地址加上 <kbd>intro=0</kbd>。</p>
+        <p>拖动画面旋转，滚轮缩放，右键平移。点击右侧曲线可直接跳转。地址栏跟着当前蛋白和帧走，复制即可转发到这一帧。公开页是 <kbd>https://moonart-corp.github.io/protein-fold-3d/</kbd>。投屏跳过门口：地址加上 <kbd>intro=0</kbd>。六句问题分别是 <kbd>?q=levinthal</kbd>、<kbd>?q=funnel</kbd>、<kbd>?q=two-state</kbd>、<kbd>?q=order</kbd>、<kbd>?q=core</kbd>、<kbd>?q=heat</kbd>。</p>
+      </div>
+    </div>
+
+    <div id="sheet" class="help" hidden>
+      <div class="help-card">
+        <h3 id="sheet-title"></h3>
+        <div id="sheet-body"></div>
+        <button id="sheet-close" type="button">关掉</button>
       </div>
     </div>
 

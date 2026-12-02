@@ -48,6 +48,9 @@ export interface Controls {
   setLab(on: boolean, temperature: number, running: boolean): void;
   setTemperature(t: number): void;
   syncRun(running: boolean): void;
+  setExpect(text: string): void;
+  setCompare(on: boolean): void;
+  compareOn(): boolean;
 }
 
 export interface ProteinOption {
@@ -176,5 +179,13 @@ export function createControls(app: AppPort, proteins: ProteinOption[]): Control
     syncRun(running) {
       play.textContent = running ? '❚❚' : '▶';
     },
+    setExpect(text) {
+      $('lab-expect').textContent = text;
+    },
+    setCompare(on) {
+      compare.checked = on;
+      app.onCompare(on);
+    },
+    compareOn: () => compare.checked,
   };
 }
